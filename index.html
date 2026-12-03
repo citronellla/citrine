@@ -55,6 +55,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 .node.editing .text:empty:before{content:"Type an idea…";color:var(--muted)}
 .node.big .text{font-family:var(--f-serif);font-size:21px;font-weight:600;letter-spacing:.2px}
 .node > img{display:block;max-width:100%;max-height:360px;border-radius:7px;pointer-events:none;margin:0 auto 4px}
+.node img.pvwait{width:200px;height:150px;background:var(--soft);border-radius:7px}
 .node a.link{display:block;color:var(--accent);font-size:12.5px;word-break:break-all;margin-top:3px;cursor:pointer}
 .node a.lrow{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;font-weight:500;margin-top:6px;word-break:normal;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .node a.lrow span{overflow:hidden;text-overflow:ellipsis}.node a.lrow .fav{width:16px;height:16px;border-radius:4px;flex-shrink:0}
@@ -599,6 +600,32 @@ button .pxi .pxc{width:11px;height:19px}
 @media (pointer:coarse){#gbox .gbh{width:22px;height:22px}#gbox .gbh.rz-tl{left:-13px;top:-13px}#gbox .gbh.rz-tr{right:-13px;top:-13px}#gbox .gbh.rz-bl{left:-13px;bottom:-13px}#gbox .gbh.rz-br{right:-13px;bottom:-13px}#gbox .gbrot{width:32px;height:32px;margin-left:-16px;bottom:-54px}}
 #viewport.handmode #gbox{display:none!important}
 .zinput{width:46px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;text-align:center;padding:2px 0;outline:none}
+</style>
+<style>
+.ltabs{grid-template-columns:repeat(2,minmax(0,auto))!important;display:inline-grid!important;margin-top:18px}.ltabs button{padding:0 16px}
+.jsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:18px}
+.jsum div{padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--bd);text-align:center}.jsum b{display:block;font-family:var(--f-head);font-size:22px}.jsum span{font-size:12px;color:var(--muted)}
+.jgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;margin:16px 0}
+.jgrid .lsec h3{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.jwide{grid-column:1/-1}.ltable.jlv{min-width:0}.jlv td,.jlv th{text-align:center}.jlv td:first-child,.jlv th:first-child{text-align:left}
+.jlvd{display:inline-block;min-width:26px;padding:3px 6px;border-radius:7px;font-weight:600;font-size:13px;background:color-mix(in srgb,#E8B21C calc(var(--l)*20%),var(--soft));color:var(--ink)}
+.jline{list-style:none;margin:0;padding:0 0 0 6px;position:relative}
+.jline::before{content:'';position:absolute;left:21px;top:30px;bottom:10px;width:2px;background:var(--bd)}
+.jline li{position:relative;display:flex;gap:14px;align-items:flex-start;padding:7px 0}
+.jline .jmonth{font-family:var(--f-head);font-weight:600;font-size:15px;padding:16px 0 6px 44px;color:var(--ink2)}
+.jline .ji{flex:none;width:32px;height:32px;border-radius:50%;background:var(--card);border:2px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:15px;z-index:1}
+.jline .jms .ji{border-color:#E8B21C;background:#FDF3D6}[data-theme=dark] .jline .jms .ji{background:#3d3110}
+.jline .jms>span:nth-child(2){flex:1;font-weight:600;padding-top:6px;font-size:14px}
+.jline .jms.minor>span:nth-child(2){font-weight:400;color:var(--ink2)}
+.jline .jms.minor .ji{width:24px;height:24px;margin:4px;font-size:12px}
+.jline .jb{flex:1;min-width:0;font-size:14px;line-height:1.5;padding-top:5px}
+.jline .jb p{margin:4px 0 0;color:var(--ink2);white-space:pre-wrap}
+.jline .jb img{display:block;max-width:260px;max-height:180px;border-radius:8px;margin-top:6px}
+.jline .jb video,.jline .jb audio{display:block;max-width:320px;width:100%;margin-top:6px;border-radius:8px}
+.jline .jsnap{position:relative;width:220px;height:110px;margin-top:6px;border:1px dashed var(--bd);border-radius:8px;overflow:hidden}.jline .jsnap svg{position:absolute;inset:0;width:100%;height:100%}
+.jline .jd{flex:none;color:var(--muted);font-size:12.5px;padding-top:7px;white-space:nowrap}
+.jline .jent.bench .ji{border-color:#8A5A00}.jline .jent.break .ji{border-color:#8A5A00;border-style:dashed}
+@media (max-width:760px){.jgrid{grid-template-columns:1fr}.jline .jb img{max-width:100%}}
 </style>
 <style id="learnCSS">
 /* ================= Learning mode ================= */
@@ -1197,7 +1224,8 @@ function makeNode(n){
     cb.onclick=()=>copyText(getNode(n.id)?.text||'');const xb=document.createElement('button');xb.className='mini';xb.textContent='⤢ Expand';xb.title='Read the full text (or right-click the card)';xb.onclick=e=>{e.stopPropagation();openReader(n.id);};h.append(xb,cb);el.appendChild(h);}
   if(n.video){buildVideo(el,n);}
   else if(n.file){buildFileCard(el,n);}
-  else if(n.img){const im=document.createElement('img');im.src=n.img;im.onload=()=>{if(!n.iw&&im.naturalWidth){n.iw=im.naturalWidth;n.ih=im.naturalHeight;}drawEdges();};
+  else if(n.img){const im=document.createElement('img');im.decoding='async';const pv=previewFor(n);if(pv===true)im.src=n.img;else if(pv)im.src=pv;else im.classList.add('pvwait');
+    im.onload=()=>{im.classList.remove('pvwait');if(!n.iw&&im.naturalWidth&&im.src===n.img){n.iw=im.naturalWidth;n.ih=im.naturalHeight;}drawEdges();};
     const flip=(n.fx||n.fy)?`scale(${n.fx?-1:1},${n.fy?-1:1})`:'';
     if(n.crop&&n.iw){const c=n.crop,fw=1-c.l-c.r,fh=1-c.t-c.b,w=document.createElement('div');w.className='cropw';w.style.aspectRatio=`${n.iw*fw} / ${n.ih*fh}`;
       Object.assign(im.style,{position:'absolute',maxWidth:'none',maxHeight:'none',width:100/fw+'%',left:-c.l/fw*100+'%',top:-c.t/fh*100+'%',margin:0,borderRadius:0});if(flip)w.style.transform=flip;w.appendChild(im);el.appendChild(w);}
@@ -3300,8 +3328,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#fileView').clas
 $('#addFile').onclick=()=>$('#fileInput').click();
 $('#fileInput').onchange=e=>{const fs=[...e.target.files];e.target.value='';addFiles(fs,viewCenter());};
 /* tidy up stored files no board or version uses anymore */
-async function gcFiles(){try{const keys=await DB.keys('file:');if(!keys.length)return;const refs=JSON.stringify(state)+versions.map(v=>v.data).join('');
+async function gcFiles(){try{gcPreviews();const keys=await DB.keys('file:');if(!keys.length)return;const refs=JSON.stringify(state)+versions.map(v=>v.data).join('');
   for(const k of keys)if(!refs.includes(k.slice(5)))await DB.del(k);}catch(e){console.warn(e);}}
+async function gcPreviews(){try{const keys=await DB.keys('pv2:');if(!keys.length)return;const live=new Set();for(const b of state.boards)for(const n of b.nodes)if(typeof n.img==='string'&&n.img.length>=350000)live.add(pvKey(n));for(const k of keys)if(!live.has(k))await DB.del(k);}catch(e){console.warn(e);}}
 
 /* ---------- Google Drive sync ---------- */
 const G_BASE=window.CITRINE_DRIVE_BASE||'https://www.googleapis.com',DRIVE=G_BASE+'/drive/v3',UPLOAD=G_BASE+'/upload/drive/v3';
@@ -3386,11 +3415,17 @@ async function syncMerged(name,get,set,merge,P,R){
     if(lc)await upPart(name,mj,r,P);else P[name]={lh:hashStr(mj),rh:rTok(r),id:r.id};
     return true;}
   await upPart(name,json,r,P);return false;}
+/* Field-by-field merge for one card edited on both devices: each side keeps the fields it changed.
+   (Before, a tiny local change — like a picture's size being noted — threw away a move made elsewhere.) */
+function mergeFields(b,l,r){const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y),o={},posL=!eq(l.x,b.x)||!eq(l.y,b.y),sizeL=!eq(l.w,b.w)||!eq(l.h,b.h);
+  for(const k of new Set([...Object.keys(b),...Object.keys(l),...Object.keys(r)])){let v;
+    if(k==='x'||k==='y')v=posL?l[k]:r[k];else if(k==='w'||k==='h')v=sizeL?l[k]:r[k];else v=eq(l[k],b[k])?r[k]:l[k];
+    if(v!==undefined)o[k]=v;}return o;}
 /* 3-way merge of cards/lines/drawings: keeps both devices' edits, honours deletions */
 function merge3(base,local,remote){
   const Bm=new Map((base||[]).map(x=>[x.id,JSON.stringify(x)])),Lm=new Map(local.map(x=>[x.id,x])),Rm=new Map(remote.map(x=>[x.id,x])),out=[],seen=new Set();
   const take=id=>{if(seen.has(id))return;seen.add(id);const b=Bm.get(id),l=Lm.get(id),r=Rm.get(id),ls=l&&JSON.stringify(l),rs=r&&JSON.stringify(r);
-    if(l&&r)out.push(ls===b?r:l);else if(l){if(b===undefined||ls!==b)out.push(l);}else if(r){if(b===undefined||rs!==b)out.push(r);}};
+    if(l&&r)out.push(ls===b?r:rs===b||ls===rs||b===undefined?l:mergeFields(JSON.parse(b),l,r));else if(l){if(b===undefined||ls!==b)out.push(l);}else if(r){if(b===undefined||rs!==b)out.push(r);}};
   local.forEach(x=>take(x.id));remote.forEach(x=>take(x.id));return out;}
 function mergeBoards(base,l,r){const pick=k=>base&&JSON.stringify(l[k])===JSON.stringify(base[k])?r[k]:l[k];
   const m={...l,name:pick('name'),bg:pick('bg'),cat:pick('cat'),updated:Math.max(l.updated||0,r.updated||0)||undefined,nodes:merge3(base&&base.nodes,l.nodes,r.nodes),strokes:merge3(base&&base.strokes,l.strokes||[],r.strokes||[])};
@@ -3805,6 +3840,36 @@ addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
     inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();fin(true);}else if(e.key==='Escape'){e.preventDefault();fin(false);}});
     inp.addEventListener('blur',()=>fin(true));});})();
 
+
+/* ---------- light previews: big pictures on phones/tablets ----------
+   A full-size scan can take ~50 MB of memory once decoded; dozens at once crash a phone.
+   On touch devices, cards show a smaller copy (made once, one at a time, and cached);
+   the full picture is still used for the lightbox, exports and syncing. */
+const LITE=matchMedia('(pointer:coarse)').matches;
+const pvMem=new Map(),pvQ=[],pvBusy={on:false};
+const pvKey=n=>{const s=n.img;let h=0;for(let i=0;i<s.length;i+=Math.max(1,s.length>>9))h=(h*31+s.charCodeAt(i))|0;return 'pv2:'+s.length+':'+h+':'+pvWidth(n);};
+const pvWidth=n=>Math.min(1400,Math.max(640,Math.round((n.w||320)*Math.min(2,devicePixelRatio||1))));
+function previewFor(n){
+  if(!LITE||typeof n.img!=='string'||!n.img.startsWith('data:image/')||n.img.length<350000||/^data:image\/(gif|svg)/i.test(n.img))return true;
+  const k=pvKey(n);if(pvMem.has(k))return pvMem.get(k);
+  const q=pvQ.find(q=>q.k===k)||pvWait.get(k);if(q){if(!q.ids.includes(n.id))q.ids.push(n.id);}else pvQ.push({k,id:n.id,ids:[n.id]});pvRun();return null;}
+const pvWait=new Map();
+async function pvRun(){if(pvBusy.on)return;pvBusy.on=true;
+  try{while(pvQ.length){const q=pvQ.shift();pvWait.set(q.k,q);const swapPv=(_,src)=>{pvWait.delete(q.k);for(const id of q.ids)swapPv1(id,src);};if(pvMem.has(q.k)){swapPv(0,pvMem.get(q.k));continue;}const n=q.ids.map(getNode).find(x=>x&&x.img);if(!n){pvWait.delete(q.k);continue;}
+    let url=null;
+    try{const cached=await DB.get(q.k);if(cached instanceof Blob)url=URL.createObjectURL(cached);}catch{}
+    if(!url){try{const blob=await (await fetch(n.img)).blob(),W=pvWidth(n);
+        let bmp=n.iw&&n.iw>W*1.2?await createImageBitmap(blob,{resizeWidth:W,resizeQuality:'medium'}):await createImageBitmap(blob);
+        if(!n.iw){n.iw=bmp.width;n.ih=bmp.height;}
+        if(bmp.width<=W*1.2){bmp.close();pvMem.set(q.k,true);swapPv(q.id,n.img);continue;}
+        const k=W/bmp.width,c=document.createElement('canvas');c.width=W;c.height=Math.max(1,Math.round(bmp.height*k));c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close();
+        const png=/^data:image\/png/i.test(n.img),out=await new Promise(r=>c.toBlob(r,png?'image/png':'image/jpeg',.86));c.width=c.height=0;
+        if(out){DB.set(q.k,out).catch(()=>{});url=URL.createObjectURL(out);}
+      }catch(e){console.warn('preview',e);pvMem.set(q.k,true);swapPv(q.id,n.img);continue;}}
+    if(url){pvMem.set(q.k,url);swapPv(q.id,url);}
+    await new Promise(r=>setTimeout(r,16));}
+  }finally{pvBusy.on=false;}}
+function swapPv1(id,src){if(src===true){const n=getNode(id);src=n&&n.img;}if(!src)return;const el=nodeEl(id),im=el&&el.querySelector(':scope > img, :scope > .cropw > img');if(im&&im.getAttribute('src')!==src)im.src=src;}
 /* ---------- start ---------- */
 (async()=>{
   try{await DB.open();}catch(e){console.warn('IndexedDB unavailable, using localStorage',e);DB.db=null;}
@@ -3865,8 +3930,8 @@ function nextText(t){
 function tConcepts(t){const s=new Set();for(const e of byAt(t.entries)){for(const c of (e.f.concepts||[]))s.add(c);for(const c of (e.f.subs||[]))s.add(c);}return[...s];}
 function tSubs(t){const s=new Set();for(const e of byAt(t.entries))for(const c of (e.f.subs||[]))s.add(c);return[...s];}
 function latest(t,stage,key){const e=byAt(t.entries.filter(e=>e.stage===stage&&e.f[key]!=null)).pop();return e?e.f[key]:null;}
-const pretestLocked=t=>t.entries.some(e=>e.stage==='class');
-const baselineLocked=t=>t.entries.some(e=>e.stage==='practice'||e.stage==='bench');
+const pretestLocked=(t,at=Infinity)=>t.entries.some(e=>e.stage==='class'&&e.at<=at);
+const baselineLocked=(t,at=Infinity)=>t.entries.some(e=>(e.stage==='practice'||e.stage==='bench')&&e.at<=at);
 function tMisLog(t){const out=[];let ci=0;
   for(const e of byAt(t.entries)){
     if(e.stage==='class')ci++;
@@ -3885,8 +3950,8 @@ function tLevels(t){return latest(t,'bench','levels')||{};}
 function tMeasureSeries(t){const out={};for(const e of byAt(t.entries))if(e.f.meas)for(const[k,v]of Object.entries(e.f.meas))if(v!==''&&v!=null&&!isNaN(+v))(out[k]=out[k]||[]).push({at:e.at,v:+v,base:e.stage==='break'});return out;}
 
 /* ---------- grading / schedule ---------- */
-function gradeTopic(t,g,v){const i=t.ivl==null?-1:t.ivl;let ni=g===0?0:g===1?Math.max(0,i):g===2?i+1:i+2;ni=clamp(ni,0,IVL.length-1);
-  t.ivl=ni;t.due=lsod(Date.now())+IVL[ni]*DAYMS;t.checks.push({id:uid(),at:Date.now(),g,v:v==null?GRADES[g][1]:v});ltouch(t);}
+function gradeTopic(t,g,v,at,from){at=at||Date.now();const newest=!t.checks.some(c=>c.at>at),i=t.ivl==null?-1:t.ivl;let ni=g===0?0:g===1?Math.max(0,i):g===2?i+1:i+2;ni=clamp(ni,0,IVL.length-1);
+  if(newest){t.ivl=ni;t.due=lsod(at)+IVL[ni]*DAYMS;}const c={id:uid(),at,g,v:v==null?GRADES[g][1]:v};if(from)c.from=from;t.checks.push(c);ltouch(t);}
 const gradeFromPct=p=>p<40?0:p<70?1:p<90?2:3;
 const nextLabel=(t,g)=>{const i=t.ivl==null?-1:t.ivl,ni=clamp(g===0?0:g===1?Math.max(0,i):g===2?i+1:i+2,0,IVL.length-1),d=IVL[ni];return d===1?'tomorrow':d+' days';};
 
@@ -3978,7 +4043,7 @@ const rateBtns=(p,cur)=>`<div class="lrate">${[1,2,3,4,5].map(n=>`<button type="
 function attachHTML(p,label){const v=fv(p,null);return`<div class="lbox"><div class="bh">${label}<label class="lbtn sm" style="cursor:pointer">📎 Add<input type="file" accept="image/*,video/*,audio/*" data-file="${p}" hidden></label></div>
   ${v?(v.img?`<div class="lshot"><img src="${v.img}" alt=""></div>`:`<div class="lmuted">📼 ${esc(v.name||'Recording')} attached</div>`):'<div class="lmuted">A photo, recording or short clip.</div>'}</div>`;}
 function captureFields(){const t=capT(),st=cap.stage,k=t?tK(t):(['prime','class','review','revise'].includes(st)?'k':'s');
-  if(st==='prime'){const locked=t&&pretestLocked(t),pt=fv('pretest',[]);
+  if(st==='prime'){const locked=t&&pretestLocked(t,capAt()),pt=fv('pretest',[]);
     return`<div><div class="llabel" style="margin-bottom:6px">Main concepts</div>${chipsField('concepts',fv('concepts',[]),'＋ Add a concept, press Enter')}</div>
       <label class="lfield">Unfamiliar terms → simple definitions${ta('terms','TTX → toxin that blocks Na⁺ channels\n(one per line)',3)}</label>
       ${locked?`<div class="llock">🔒 <b>Pretest locked</b> — class has started, so your “before” answers stay honest. You can still add concepts and terms.</div>`:
@@ -4009,7 +4074,7 @@ function captureFields(){const t=capT(),st=cap.stage,k=t?tK(t):(['prime','class'
     return`<label class="lfield">Blurt recall: <span data-show="blurt">${fv('blurt',50)}%</span><span class="lmuted" style="font-weight:400">Write or say everything you remember, then estimate how much you got.</span><input type="range" min="0" max="100" step="5" data-f="blurt" value="${fv('blurt',50)}" style="accent-color:#8A5A00"></label>
       <div><div class="llabel" style="margin-bottom:6px">Confidence${cs.length?' by concept':''}</div>${cs.length?`<div class="lstack" style="margin-top:0;gap:8px">${cs.map(c=>`<div class="lratrow"><span>${esc(c)}</span>${rateBtns('conf.'+c.replace(/\./g,'·'),conf[c.replace(/\./g,'·')])}</div>`).join('')}</div>`:rateBtns('confAll',fv('confAll'))}</div>
       <label class="lfield">What clicked?${ta('click','Salty banana: Na⁺ and Cl⁻ outside, K⁺ inside')}</label>`;}
-  if(st==='break'){const locked=t&&baselineLocked(t);
+  if(st==='break'){const locked=t&&baselineLocked(t,capAt());
     return`<div><div class="llabel" style="margin-bottom:6px">Sub-skills</div>${chipsField('subs',fv('subs',[]),'＋ e.g. Thumb independence, press Enter')}</div>
       <label class="lfield">Reference (who or what you're learning from)${inp('ref','Teacher, video, book or link')}</label>
       ${locked?`<div class="llock">🔒 <b>Baseline locked</b> — you've started practicing, so your starting point stays honest.</div>`:
@@ -4018,7 +4083,7 @@ function captureFields(){const t=capT(),st=cap.stage,k=t?tK(t):(['prime','class'
     return`<label class="lfield">Drill${inp('drill','Spider exercise, 4 frets')}</label>
       <div class="lrow" style="gap:10px"><label class="lfield" style="flex:1">Minutes${inp('mins','20','type="number" inputmode="numeric" min="0"')}</label>
       <label class="lfield" style="flex:2">Focus<select class="lin" data-f="focus"><option value="">—</option>${subs.map(s=>`<option ${fv('focus')===s?'selected':''}>${esc(s)}</option>`).join('')}</select></label></div>
-      <label class="lfield">Recurring errors<span class="lmuted" style="font-weight:400">One per line — repeats are counted for you.</span>${ta('errors','Rushing the transition to bar 9',3)}</label>${measuresHTML(t)}`;}
+      <label class="lfield">Recurring errors<span class="lmuted" style="font-weight:400">One per line — repeats are counted for you.</span>${ta('errors','Rushing the transition to bar 9',3)}</label>${measuresHTML(t)}${attachHTML('rec','Recording or photo (optional)')}`;}
   if(st==='reflect')return`<label class="lfield">What clicked?${ta('clicked','Relaxing the thumb made the stretch easy')}</label>
       <label class="lfield">One fix for next time${inp('fix','Slow the transition to 50 BPM first')}</label>
       <label class="lfield">Feedback I got${ta('feedback','From teacher, a friend or a recording')}</label>`;
@@ -4035,37 +4100,99 @@ function captureHTML(){const t=capT(),k=t?tK(t):'k',st=tStages(t||{kind:k}),cur=
     <div class="lstack">
     <label class="lfield up"><span>Topic</span><select class="lin" data-k="capTopic"><option value="">Choose a topic…</option>${ts.map(x=>`<option value="${x.id}" ${x.id===cap.topic?'selected':''}>${esc(x.name)}${x.cls?' · '+esc(x.cls):''}</option>`).join('')}<option value="+new">＋ New topic…</option></select></label>
     <div><div class="llabel" style="margin-bottom:6px">Stage</div><div class="lseg" role="group" aria-label="Stage">${st.map(s=>`<button type="button" class="${s[0]===cur[0]?'on':''}" data-a="capStage" data-v="${s[0]}">${s[1]}</button>`).join('')}</div><div class="lhint">${cur[3]}</div></div>
+    <label class="lfield up"><span>Date</span><span class="lrow" style="gap:8px"><input type="date" class="lin" style="flex:1" data-k="capDate" value="${cap.date||isoDay(Date.now())}" max="${isoDay(Date.now())}">${capPast()?'<button class="lbtn sm" data-a="capToday">Today</button>':''}</span>${capPast()?'<span class="lmuted" style="font-weight:400">Adding a past entry — it slots into your history and journey by date.</span>':''}</label>
     ${captureFields()}
     ${t&&t.board&&state.boards.some(b=>b.id===t.board)?`<label class="lcheck"><input type="checkbox" data-k="capSnap" ${cap.snap?'checked':''}> 📸 Snapshot the diagram with this entry</label>`:''}
-    </div><div class="lsave"><button class="lbtn dark" data-a="capSave" ${t?'':'disabled'}>Save entry · ${lday(Date.now())}</button></div></main>`;}
+    </div><div class="lsave">${capPast()?`<div class="lrow" style="gap:8px;flex-wrap:nowrap"><button class="lbtn" style="flex:1;justify-content:center;min-height:50px" data-a="capSaveMore" ${t?'':'disabled'}>Save & add another</button><button class="lbtn dark" style="flex:1" data-a="capSave" ${t?'':'disabled'}>Save · ${lday(capAt())}</button></div>`:`<button class="lbtn dark" data-a="capSave" ${t?'':'disabled'}>Save entry · ${lday(Date.now())}</button>`}</div></main>`;}
 function cleanFields(f){const o=JSON.parse(JSON.stringify(f||{}));
   for(const k of['pretest','mis','moments'])if(Array.isArray(o[k]))o[k]=o[k].filter(x=>x&&Object.entries(x).some(([kk,v])=>kk!=='ok'&&kk!=='clip'&&(Array.isArray(v)?v.length:String(v||'').trim())));
   for(const[k,v]of Object.entries(o)){if(v===''||v==null||(Array.isArray(v)&&!v.length)||(typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length))delete o[k];else if(typeof v==='string')o[k]=v.trim();}
   if(o.meas){for(const[k,v]of Object.entries(o.meas))if(v===''||v==null)delete o.meas[k];if(!Object.keys(o.meas).length)delete o.meas;}
   return o;}
-function saveCapture(){const t=capT();if(!t){toast('Choose a topic first');return;}
+function saveCapture(more){const t=capT();if(!t){toast('Choose a topic first');return;}const at=capAt();
   const f=cleanFields(cap.f);if(!Object.keys(f).length){toast('Nothing to save yet');return;}
   if(f.conf){const o={};for(const[k,v]of Object.entries(f.conf))o[k.replace(/·/g,'.')]=v;f.conf=o;}
   if(f.levels){const o={};for(const[k,v]of Object.entries(f.levels))o[k.replace(/·/g,'.')]=v;f.levels=o;}
   if(f.meas){const o={};for(const[k,v]of Object.entries(f.meas))o[k.replace(/·/g,'.')]=v;f.meas=o;}
-  if(cap.stage==='prime'&&pretestLocked(t))delete f.pretest;
-  if(cap.stage==='break'&&baselineLocked(t)){delete f.base;delete f.baseNote;}
-  const e={id:uid(),at:Date.now(),stage:cap.stage,f};t.entries.push(e);
+  if(cap.stage==='prime'&&pretestLocked(t,at))delete f.pretest;
+  if(cap.stage==='break'&&baselineLocked(t,at)){delete f.base;delete f.baseNote;}
+  const e={id:uid(),at,stage:cap.stage,f};t.entries.push(e);
   // recall questions → quiz cards
   if(f.recallQs)for(const line of f.recallQs.split('\n').map(s=>s.trim()).filter(Boolean)){const[q,...a]=line.split('|');t.quiz.push({id:uid(),q:q.trim(),a:a.join('|').trim(),at:Date.now(),from:e.id});}
   // moments marked "to clip"
   for(const m of (f.moments||[]))if(m.clip)LRN().clip.push({id:uid(),at:Date.now(),topic:t.id,entry:e.id,t:m.t||'',src:m.src||'',note:m.note||'',img:(m.shots||[])[0]||''});
   // schedule
-  if(cap.stage==='revise')gradeTopic(t,gradeFromPct(+f.blurt||0),+f.blurt||0);
-  else if(cap.stage==='bench'){const ls=Object.values(f.levels||{}).map(Number);if(ls.length){const avg=ls.reduce((a,b)=>a+b,0)/ls.length;gradeTopic(t,avg<=2?1:avg<4?2:3,avg*20);}else if(!t.due){t.ivl=0;t.due=lsod(Date.now())+IVL[1]*DAYMS;}}
-  else if((cap.stage==='review'||cap.stage==='reflect')&&!t.due){t.ivl=0;t.due=lsod(Date.now())+DAYMS;}
-  if(cap.snap&&t.board){const b=state.boards.find(x=>x.id===t.board);if(b)snapFromBoard(t,b,null,'With '+tStages(t)[stIdx(t,cap.stage)][1]+' entry');}
+  if(cap.stage==='revise')gradeTopic(t,gradeFromPct(+f.blurt||0),+f.blurt||0,at,e.id);
+  else if(cap.stage==='bench'){const ls=Object.values(f.levels||{}).map(Number);if(ls.length){const avg=ls.reduce((a,b)=>a+b,0)/ls.length;gradeTopic(t,avg<=2?1:avg<4?2:3,avg*20,at,e.id);}else if(!t.due){t.ivl=0;t.due=lsod(at)+IVL[1]*DAYMS;}}
+  else if((cap.stage==='review'||cap.stage==='reflect')&&!t.due){t.ivl=0;t.due=lsod(at)+DAYMS;}
+  if(cap.snap&&t.board&&!capPast()){const b=state.boards.find(x=>x.id===t.board);if(b)snapFromBoard(t,b,null,'With '+tStages(t)[stIdx(t,cap.stage)][1]+' entry');}
   ltouch(t);refreshTopicCards();try{sessionStorage.removeItem('citrine-timer:'+t.id);}catch{}
-  toast('Entry saved · '+lday(e.at));cap=null;lv.id=t.id;lvGo('topic');}
+  toast('Entry saved · '+lday(e.at));
+  if(more){const keep={topic:cap.topic,stage:cap.stage,date:cap.date,snap:false};cap={...keep,f:{},dirty:false};lvRender();$('#learnScroll').scrollTop=0;return;}
+  cap=null;lv.id=t.id;lvGo('topic');}
 /* class timer for the moment pad */
 let timerTick=null;
 function paintTimer(){clearInterval(timerTick);if(!cap||!cap.timer)return;const f=()=>{const el=document.querySelector('[data-timer]');if(!el){clearInterval(timerTick);return;}el.textContent=fmtClock((Date.now()-cap.timer)/1000);};f();timerTick=setInterval(f,1000);}
 const fmtClock=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');};
+
+
+/* ---------- dated entries (adding past entries) ---------- */
+const isoDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+function capAt(){if(!cap||!cap.date||cap.date===isoDay(Date.now()))return Date.now();const[y,m,d]=cap.date.split('-').map(Number);return+new Date(y,m-1,d,12,0,0);}
+const capPast=()=>cap&&cap.date&&cap.date!==isoDay(Date.now());
+
+/* ---------- learning journey ---------- */
+const JICON={prime:'🌱',class:'🏫',review:'🔎',revise:'🔁',break:'🧩',practice:'🎯',reflect:'💭',bench:'🏁'};
+function weekStart(t){const d=new Date(lsod(t));const k=(d.getDay()+6)%7;return+d-k*DAYMS;}
+function journeyMilestones(t){const k=tK(t),es=byAt(t.entries),out=[];if(!es.length)return out;
+  out.push({at:es[0].at,icon:'🚩',text:'Started '+esc(t.name)});
+  if(k==='s'){let mins=0,firstP=true;const hrs=[1,5,10,25,50,100,200,500];let hi=0;let prevLv=null;const best={};
+    const days=new Set();let streakBest=0;
+    for(const e of es){
+      if(e.stage==='practice'){if(firstP){out.push({at:e.at,icon:'🎉',text:'First practice session'});firstP=false;}
+        mins+=+e.f.mins||0;while(hi<hrs.length&&mins>=hrs[hi]*60){out.push({at:e.at,icon:'⏱',text:`${hrs[hi]} hour${hrs[hi]>1?'s':''} of practice`});hi++;}
+        days.add(lsod(e.at));let s=0,d=lsod(e.at);while(days.has(d)){s++;d-=DAYMS;}if(s>streakBest&&[3,7,14,30,60,100].includes(s)){out.push({at:e.at,icon:'🔥',text:s+'-day practice streak'});}streakBest=Math.max(streakBest,s);}
+      if(e.stage==='bench'&&e.f.levels){if(prevLv){for(const[sk,v]of Object.entries(e.f.levels)){const p=+prevLv[sk]||0;if(+v>p)out.push({at:e.at,icon:'⬆',text:`${esc(sk)}: level ${p||'—'} → ${v}`});}}prevLv={...(prevLv||{}),...e.f.levels};}
+      if(e.f.meas)for(const[m,v]of Object.entries(e.f.meas)){const n=+v;if(isNaN(n))continue;if(best[m]!=null&&n!==best[m].last)out.push({at:e.at,icon:'📏',text:`${esc(m)}: ${best[m].last} → ${n}`,minor:true});best[m]={last:n};}}}
+  else{let firstClass=true,prevR=null;for(const e of es){if(e.stage==='class'&&firstClass){out.push({at:e.at,icon:'🏫',text:'First class'});firstClass=false;}}
+    for(const c of byAt(t.checks)){if(prevR!=null&&c.v>=90&&prevR<90)out.push({at:c.at,icon:'⭐',text:'Recall reached '+Math.round(c.v)+'%'});prevR=c.v;}}
+  return out;}
+function svgBars(vals,labels,{h=120,color='#E8B21C',hi='#8A5A00',unit=''}={}){const n=vals.length;if(!n)return'';const max=Math.max(1,...vals),W=Math.max(320,n*26),bw=Math.max(6,Math.min(22,W/n-6));
+  return`<svg viewBox="0 0 ${W} ${h+34}" style="width:100%;max-height:${h+34}px" role="img">${vals.map((v,i)=>{const x=i*(W/n)+(W/n-bw)/2,bh=Math.round(v/max*h);return`<rect x="${x}" y="${h-bh+14}" width="${bw}" height="${Math.max(bh,v?2:0)}" rx="3" fill="${v===max&&v?hi:color}"><title>${labels[i]}: ${v}${unit}</title></rect>${v&&(v===max||n<=12)?`<text x="${x+bw/2}" y="${h-bh+10}" text-anchor="middle" font-size="10" fill="var(--muted)">${v}</text>`:''}${(n<=12||i%Math.ceil(n/12)===0)?`<text x="${x+bw/2}" y="${h+28}" text-anchor="middle" font-size="10" fill="var(--muted)">${labels[i]}</text>`:''}`;}).join('')}<line x1="0" y1="${h+14}" x2="${W}" y2="${h+14}" stroke="var(--bd)"/></svg>`;}
+function svgLine(pts,{h=110,unit=''}={}){if(pts.length<2)return'';const W=420,xs=pts.map(p=>p.at),ys=pts.map(p=>p.v),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pad=16;
+  const X=t=>pad+(x1===x0?0.5:(t-x0)/(x1-x0))*(W-2*pad),Y=v=>pad+(y1===y0?0.5:1-(v-y0)/(y1-y0))*(h-2*pad);
+  return`<svg viewBox="0 0 ${W} ${h+16}" style="width:100%;max-height:${h+16}px" role="img"><polyline fill="none" stroke="#E8B21C" stroke-width="2.5" points="${pts.map(p=>X(p.at)+','+Y(p.v)).join(' ')}"/>${pts.map((p,i)=>`<circle cx="${X(p.at)}" cy="${Y(p.v)}" r="${p.base?5:4}" fill="${p.base?'#fff':i===pts.length-1?'#8A5A00':'#E8B21C'}" stroke="#8A5A00" stroke-width="${p.base?2:0}"><title>${lday(p.at)}: ${p.v}${unit}${p.base?' (baseline)':''}</title></circle>`).join('')}
+    <text x="${X(pts[0].at)}" y="${h+12}" font-size="10" fill="var(--muted)" text-anchor="start">${lday(pts[0].at)}</text><text x="${X(pts[pts.length-1].at)}" y="${h+12}" font-size="10" fill="var(--muted)" text-anchor="end">${lday(pts[pts.length-1].at)}</text></svg>`;}
+function journeyHTML(t){const k=tK(t),es=byAt(t.entries),st=tStages(t);
+  if(!es.length)return`<div class="lempty">No entries yet. Press <b>＋ Entry</b> — you can pick a past date to fill in your history.</div>`;
+  const first=es[0].at,days=Math.max(1,Math.round((lsod(Date.now())-lsod(first))/DAYMS)+1),stats=k==='s'?tPracticeStats(t):null;
+  // charts
+  let charts='';
+  if(k==='s'){const ps=es.filter(e=>e.stage==='practice');
+    if(ps.length){const w0=weekStart(first),w1=weekStart(Date.now()),nW=Math.round((w1-w0)/(7*DAYMS))+1,byMonth=nW>26;
+      let vals=[],labels=[];
+      if(byMonth){const m=new Map();for(let d=new Date(new Date(first).getFullYear(),new Date(first).getMonth(),1);+d<=Date.now();d.setMonth(d.getMonth()+1))m.set(d.getFullYear()+'-'+d.getMonth(),0);
+        for(const e of ps){const d=new Date(e.at),key=d.getFullYear()+'-'+d.getMonth();m.set(key,(m.get(key)||0)+(+e.f.mins||0));}
+        for(const[key,v]of m){const[y,mo]=key.split('-').map(Number);vals.push(v);labels.push(new Date(y,mo,1).toLocaleDateString([],{month:'short'})+(mo===0?" '"+String(y).slice(2):''));}}
+      else{for(let i=0;i<nW;i++){const ws=w0+i*7*DAYMS;vals.push(ps.filter(e=>weekStart(e.at)===ws).reduce((s,e)=>s+(+e.f.mins||0),0));labels.push(lday(ws));}}
+      charts+=`<section class="lsec"><h3>Practice time per ${byMonth?'month':'week'} <span class="lmuted" style="font-weight:400">(minutes)</span></h3>${svgBars(vals,labels,{unit:' min'})}</section>`;}
+    const series=tMeasureSeries(t);for(const[m,s]of Object.entries(series))if(s.length>=2)charts+=`<section class="lsec"><h3>${esc(m)} <span class="lmuted" style="font-weight:400">${s[0].v} → ${s[s.length-1].v}</span></h3>${svgLine(s)}</section>`;
+    const bs=es.filter(e=>e.stage==='bench'&&e.f.levels),subs=tSubs(t);
+    if(bs.length&&subs.length)charts+=`<section class="lsec jwide"><h3>Sub-skill levels at each benchmark</h3><div style="overflow-x:auto"><table class="ltable jlv"><thead><tr><th>Sub-skill</th>${bs.map(b=>`<th>${lday(b.at)}</th>`).join('')}</tr></thead><tbody>${subs.map(sk=>`<tr><td>${esc(sk)}</td>${bs.map(b=>{const v=+b.f.levels[sk]||0;return`<td><span class="jlvd" style="--l:${v}">${v||'—'}</span></td>`;}).join('')}</tr>`).join('')}</tbody></table></div></section>`;}
+  else{const pts=recallPts(t);if(pts.length>=2)charts+=`<section class="lsec"><h3>Recall over time</h3>${svgLine(pts,{unit:'%'})}</section>`;}
+  // timeline
+  const items=[...es.map(e=>({at:e.at,e})),...journeyMilestones(t).map(m=>({at:m.at,m})),...t.snaps.map(s=>({at:s.at,s}))].sort((a,b)=>a.at-b.at||(a.m?-1:b.m?1:0));
+  let html='',month='';
+  for(const it of items.slice().reverse()){const mo=new Date(it.at).toLocaleDateString([],{month:'long',year:'numeric'});if(mo!==month){html+=`<li class="jmonth">${mo}</li>`;month=mo;}
+    if(it.m){html+=`<li class="jms ${it.m.minor?'minor':''}"><span class="ji">${it.m.icon}</span><span>${it.m.text}</span><span class="jd">${lday(it.at)}</span></li>`;continue;}
+    if(it.s){html+=`<li class="jent"><span class="ji">📸</span><div class="jb"><b>Diagram snapshot</b>${it.s.note?' · '+esc(it.s.note):''}<div class="jsnap">${snapSVG(t,it.s,{mini:true})}</div></div><span class="jd">${lday(it.at)}</span></li>`;continue;}
+    const e=it.e,f=e.f,media=f.base||f.attempt||f.rec,note=f.clicked||f.click||f.aha||f.benchNote||f.baseNote||f.obs||f.fix||f.feedback||f.canvas||'';
+    html+=`<li class="jent ${e.stage}"><span class="ji">${JICON[e.stage]||'•'}</span><div class="jb"><b>${(st[stIdx(t,e.stage)]||['','Note'])[1]}</b> · ${esc(entrySummary(t,e))}
+      ${note?`<p>${esc(note.length>240?note.slice(0,240)+'…':note)}</p>`:''}
+      ${media?(media.img?`<img src="${media.img}" alt="">`:`<span data-lfile="${media.id}" data-type="${esc(media.type||'')}">📼 ${esc(media.name||'Recording')}</span>`):''}</div><span class="jd">${lday(e.at)}</span></li>`;}
+  return`<div class="jsum">${[['Started',lday(first)],['Days',days],...(k==='s'?[['Sessions',stats.sessions],['Practiced',stats.mins>=120?Math.round(stats.mins/6)/10+' h':stats.mins+' min'],['Benchmarks',es.filter(e=>e.stage==='bench').length]]:[['Entries',es.length],['Reviews',t.checks.length],['Recall',recallNow(t)==null?'—':recallNow(t)+'%']])].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('')}</div>
+    <div class="jgrid">${charts}</div>
+    <section class="lsec"><h2>Timeline <span class="lrow"><button class="lbtn sm" data-a="entryPast">＋ Add a past entry</button></span></h2><ul class="jline">${html}</ul></section>`;}
 
 /* ---------- topic page ---------- */
 function stageStrip(t){const st=tStages(t),cur=tStage(t);
@@ -4077,7 +4204,7 @@ function stageStrip(t){const st=tStages(t),cur=tStage(t);
 function entrySummary(t,e){const f=e.f,bits=[];
   if(f.canvas)bits.push('From canvas: “'+f.canvas.slice(0,60)+'”');
   if(f.concepts)bits.push(f.concepts.length+' concept'+(f.concepts.length>1?'s':''));
-  if(f.pretest){const ok=f.pretest.filter(p=>p.ok===true).length;bits.push(`pretest ${ok}/${f.pretest.length}${pretestLocked(t)?' (locked)':''}`);}
+  if(f.pretest){const ok=f.pretest.filter(p=>p.ok===true).length;bits.push(`pretest ${ok}/${f.pretest.length}${pretestLocked(t,e.at)?'':''}`);}
   if(f.obs)bits.push('observations');if(f.mis)bits.push(f.mis.length+' misconception'+(f.mis.length>1?'s':''));
   if(f.recallQs)bits.push(f.recallQs.split('\n').filter(s=>s.trim()).length+' recall Qs');if(f.moments)bits.push(f.moments.length+' moment'+(f.moments.length>1?'s':''));
   if(f.hardest)bits.push('Hardest: '+f.hardest);if(f.blurt!=null)bits.push('Blurt '+f.blurt+'%');if(f.aha||f.click||f.clicked)bits.push('“'+(f.aha||f.click||f.clicked).slice(0,50)+'”');
@@ -4095,7 +4222,7 @@ function entryBody(t,e){const f=e.f,L=[],add=(k,v)=>{if(v)L.push(`<b>${k}:</b> $
   if(f.conf)add('Confidence',Object.entries(f.conf).map(([k,v])=>k+' '+v+'/5').join(', '));add('Confidence',f.confAll&&f.confAll+'/5');add('What clicked',f.click||f.clicked);
   if(f.subs)add('Sub-skills',f.subs.join(', '));add('Reference',f.ref);add('Baseline',f.baseNote);add('Drill',f.drill);if(f.mins)add('Time',f.mins+' min');add('Focus',f.focus);add('Errors',f.errors&&'\n'+f.errors);
   add('Fix for next time',f.fix);add('Feedback',f.feedback);if(f.levels)add('Levels',Object.entries(f.levels).map(([k,v])=>k+' '+v+'/5').join(', '));if(f.meas)add('Measures',Object.entries(f.meas).map(([k,v])=>k+' '+v).join(', '));add('Notes',f.benchNote);
-  for(const k of['base','attempt'])if(f[k])L.push(f[k].img?`<img src="${f[k].img}" alt="">`:`<span data-lfile="${f[k].id}" data-type="${esc(f[k].type||'')}">📼 ${esc(f[k].name||'Recording')}</span>`);
+  for(const k of['base','attempt','rec'])if(f[k])L.push(f[k].img?`<img src="${f[k].img}" alt="">`:`<span data-lfile="${f[k].id}" data-type="${esc(f[k].type||'')}">📼 ${esc(f[k].name||'Recording')}</span>`);
   return L.join('\n');}
 function topicHTML(t){const k=tK(t),st=tStages(t),r=recallNow(t),pts=recallPts(t),stats=k==='s'?tPracticeStats(t):null;
   const S=byAt(t.snaps);if(lv.snap==null||lv.snap>=S.length)lv.snap=S.length-1;
@@ -4107,10 +4234,12 @@ function topicHTML(t){const k=tK(t),st=tStages(t),r=recallNow(t),pts=recallPts(t
   const tclip=LRN().clip.filter(c=>c.topic===t.id);
   return`<main class="lmain"><nav class="lcrumb"><a data-a="home">Learning</a> / ${esc(t.cls||'No class')} / ${esc(t.name)}</nav>
   <div class="lspread" style="margin-top:8px"><div><h1 class="lh1" data-a="rename" title="Click to rename">${esc(t.name)}${k==='s'?'<span class="lkind">🎯 Skill</span>':''}</h1>
-    <p class="lsub">Started ${lday(t.created)} · ${t.entries.length} entr${t.entries.length===1?'y':'ies'}${t.due?' · next '+(k==='s'?'benchmark':'review')+' '+lday(t.due):''}</p></div>
+    <p class="lsub">Started ${lday(Math.min(t.created,...t.entries.map(e=>e.at)))} · ${t.entries.length} entr${t.entries.length===1?'y':'ies'}${t.due?' · next '+(k==='s'?'benchmark':'review')+' '+lday(t.due):''}</p></div>
     <div class="lrow"><button class="lbtn" data-a="entry">＋ Entry</button><button class="lbtn ${isDue(t)?'acc':''}" data-a="review">🔁 ${k==='s'?'Self-check':'Review now'}</button>
       <button class="lbtn dark" data-a="diagram">${hasBoard?'Open diagram on canvas':'Start a diagram on canvas'}</button><button class="lbtn" data-a="topicMenu" aria-label="More">⋯</button></div></div>
   ${stageStrip(t)}
+  <div class="lseg ltabs" role="tablist"><button class="${lv.tab!=='journey'?'on':''}" data-a="ttab" data-v="overview">Overview</button><button class="${lv.tab==='journey'?'on':''}" data-a="ttab" data-v="journey">📈 Journey</button></div>
+  ${lv.tab==='journey'?journeyHTML(t)+'</main>':`
   <div class="lcols"><div class="lcolm">
     <section class="lsec"><h2>Growth timeline<span class="lrow">${S.length>1?`<label class="lrow" style="gap:6px;font:400 13px var(--f-ui)"><input type="checkbox" data-k="ghost" ${lv.ghost?'checked':''} style="width:17px;height:17px;accent-color:#8A5A00">Outline what I started with</label>`:''}
       ${hasBoard?'<button class="lbtn sm" data-a="snapNow">📸 Snapshot now</button>':''}</span></h2>
@@ -4125,7 +4254,7 @@ function topicHTML(t){const k=tK(t),st=tStages(t),r=recallNow(t),pts=recallPts(t
     ${attempts.length?`<section class="lsec"><h2>Progress: baseline vs benchmarks</h2><div class="lattempts">${attempts.map(e=>{const a=e.f.base||e.f.attempt;return`<figure class="${e.stage==='break'?'base':''}">${a?(a.img?`<img src="${a.img}" alt="">`:`<span data-lfile="${a.id}" data-type="${esc(a.type||'')}">📼 ${esc(a.name||'Recording')}</span>`):''}<b>${e.stage==='break'?'Baseline':'Benchmark'}</b> · ${lday(e.at)}<br><span class="lmuted">${esc([e.f.levels&&'Levels '+Object.values(e.f.levels).join('/'),e.f.meas&&Object.entries(e.f.meas).map(([k,v])=>k+' '+v).join(', '),(e.f.baseNote||e.f.benchNote||'').slice(0,90)].filter(Boolean).join(' · '))}</span></figure>`;}).join('')}</div></section>`:''}`}
     <section class="lsec"><h2>Quiz cards <span class="lrow"><button class="lbtn sm" data-a="quizAdd">＋ Card</button></span></h2>
       ${t.quiz.length?`<div class="lquiz">${t.quiz.map(q=>`<div class="q"><input class="lin" data-quiz="${q.id}" data-qk="q" value="${esc(q.q)}" placeholder="Question"><input class="lin" data-quiz="${q.id}" data-qk="a" value="${esc(q.a)}" placeholder="Answer"><button class="lx" data-a="quizDel" data-id="${q.id}" aria-label="Delete card">✕</button></div>`).join('')}</div>`:'<p class="lmuted" style="margin:0">Optional. Recall questions you write in class become cards here, and “Review now” can quiz you on them.</p>'}</section>
-    <section class="lsec"><h2>Entry history</h2><ul class="lhist">${byAt(t.entries).reverse().map(e=>`<li><details><summary><span class="d">${lday(e.at)}</span><span><b>${(st[stIdx(t,e.stage)]||['','Note'])[1]}</b> · ${esc(entrySummary(t,e))}</span></summary><div class="body">${entryBody(t,e)}<div class="lrow" style="margin-top:8px;gap:6px"><button class="lbtn sm" data-a="entryToCanvas" data-id="${e.id}">⧉ Send to canvas</button><button class="lbtn sm" data-a="entryDel" data-id="${e.id}">🗑 Delete</button></div></div></details></li>`).join('')||'<li class="lmuted">No entries yet — press ＋ Entry.</li>'}</ul></section>
+    <section class="lsec"><h2>Entry history</h2><ul class="lhist">${byAt(t.entries).reverse().map(e=>`<li><details><summary><span class="d">${lday(e.at)}</span><span><b>${(st[stIdx(t,e.stage)]||['','Note'])[1]}</b> · ${esc(entrySummary(t,e))}</span></summary><div class="body">${entryBody(t,e)}<div class="lrow" style="margin-top:8px;gap:6px"><button class="lbtn sm" data-a="entryToCanvas" data-id="${e.id}">⧉ Send to canvas</button><button class="lbtn sm" data-a="entryDate" data-id="${e.id}">📅 Change date</button><button class="lbtn sm" data-a="entryDel" data-id="${e.id}">🗑 Delete</button></div></div></details></li>`).join('')||'<li class="lmuted">No entries yet — press ＋ Entry.</li>'}</ul></section>
   </div><aside class="lcola">
     <section class="lsec"><h3>${k==='s'?'Level over time':'Recall over time'}</h3>${pts.length?`<div class="lrecall">${pts.slice(-8).map(p=>`<div><span>${p.v}%</span><i class="${p.v>=90?'hi':p.v>=60?'mid':''}" style="height:${Math.max(4,p.v)}px"></i><small>${lday(p.at)}</small></div>`).join('')}</div>`:`<p class="lmuted" style="margin:0">${k==='s'?'Benchmarks and self-checks':'Reviews and revise entries'} draw this chart.</p>`}</section>
     ${k==='k'?`<section class="lsec"><h3>Confidence by concept</h3>${Object.keys(conf).length?`<div class="lconf">${Object.entries(conf).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div><span>${esc(c)}</span><b>${'●'.repeat(v)}<u>${'●'.repeat(5-v)}</u></b></div>`).join('')}</div>`:'<p class="lmuted" style="margin:0">Rate concepts in a Revise entry.</p>'}</section>`
@@ -4135,7 +4264,7 @@ function topicHTML(t){const k=tK(t),st=tStages(t),r=recallNow(t),pts=recallPts(t
     <section class="lsec warm"><h3>${k==='s'?'Tips for a beginner':'Explain it to past me'}</h3><textarea class="lpast" data-k="past" placeholder="${k==='s'?'What would you tell someone just starting this skill?':'Explain it to the version of you who started this topic. What did you get wrong? What made it click?'}">${esc(t.past||'')}</textarea>${t.pastAt?`<div class="lmuted" style="font-size:12px">Last edited ${lday(t.pastAt)}</div>`:''}</section>
     <section class="lsec"><h3>🌱 Grew into ideas</h3>${(()=>{const gp=state.pages.filter(p=>p.origin&&p.origin.topic===t.id);return gp.length?`<p class="lmuted" style="margin:0 0 8px">Kept in your Garden, linked back here.</p>${gp.map(p=>`<a class="gbl" data-a="gTopicOpen" data-id="${p.id}"><b>${gSt(p)[2]} ${esc(p.title||'Untitled')}</b></a>`).join('')}`:'<p class="lmuted" style="margin:0 0 8px">An idea this topic sparked? Grow it in your Garden.</p>';})()}<button class="lbtn sm" data-a="growTopic">🌱 Grow an idea</button></section>
     ${tclip.length?`<section class="lsec"><h3>📌 Moments to clip</h3>${tclip.map(c=>`<div class="lrow" style="gap:8px;font-size:13.5px;margin-bottom:6px;${c.done?'opacity:.5':''}"><b style="font-variant-numeric:tabular-nums">${esc(c.t||'—')}</b><span style="flex:1;min-width:0">${esc(c.note||c.src||'')}</span>${c.done?'✓':''}</div>`).join('')}<button class="lbtn sm" data-a="clipList">Open To clip list</button></section>`:''}
-  </aside></div></main>`;}
+  </aside></div></main>`}`;}
 const roman=n=>['','I','II','III','IV','V','VI','VII','VIII','IX','X'][n]||String(n);
 function snapSummary(S,i){const s=S[i];if(!i)return s.nodes.length+' to start';const prev=new Set(S[i-1].nodes.map(n=>n.id)),added=s.nodes.filter(n=>!prev.has(n.id)).length;return`+${added} new · ${s.nodes.length} total`;}
 function snapSVG(t,s,o={}){if(!s||!s.nodes.length)return o.mini?'<span class="empty">Empty snapshot</span>':'<p class="lmuted" style="padding:20px">This snapshot is empty.</p>';
@@ -4241,7 +4370,7 @@ async function attachFile(file){if(!file)return null;
 async function hydrateFiles(root){for(const el of root.querySelectorAll('[data-lfile]')){const id=el.dataset.lfile;el.removeAttribute('data-lfile');
   const b=await getFileBlob(id);if(!b){el.textContent='📼 (recording is on another device — sync to fetch it)';continue;}
   const u=URL.createObjectURL(b),tp=el.dataset.type||b.type||'',m=document.createElement(tp.startsWith('audio')?'audio':'video');m.src=u;m.controls=true;m.preload='metadata';m.playsInline=true;el.replaceWith(m);}}
-function learnFileIds(){const out=[];const l=state&&state.learning;if(!l)return out;for(const t of l.topics)for(const e of t.entries)for(const k of['base','attempt'])if(e.f[k]&&e.f[k].id)out.push(e.f[k].id);return out;}
+function learnFileIds(){const out=[];const l=state&&state.learning;if(!l)return out;for(const t of l.topics)for(const e of t.entries)for(const k of['base','attempt','rec'])if(e.f[k]&&e.f[k].id)out.push(e.f[k].id);return out;}
 
 /* ---------- events ---------- */
 async function learnClick(e){const mt=e.target.closest('.modetabs button');if(mt){setAppMode(mt.dataset.mode);return;}
@@ -4265,6 +4394,13 @@ async function learnClick(e){const mt=e.target.closest('.modetabs button');if(mt
     // capture
     case'capStage':cap.stage=b.dataset.v;lvRender();break;
     case'capSave':saveCapture();break;
+    case'capSaveMore':saveCapture(true);break;
+    case'capToday':cap.date=isoDay(Date.now());lvRender();break;
+    case'ttab':lv.tab=b.dataset.v;lvRender();break;
+    case'entryPast':{startCapture(t.id);const d=new Date();d.setDate(d.getDate()-7);cap.date=isoDay(d);lvRender();break;}
+    case'entryDate':{const en=t.entries.find(x=>x.id===b.dataset.id);if(!en)break;const r=await showModal({title:'Change the date of this entry',ok:'Save',html:`<label class="lfield">Date<input type="date" class="lin" id="edDate" value="${isoDay(en.at)}" max="${isoDay(Date.now())}"></label>`});
+      if(!r)break;const v=$('#edDate').value;if(!v)break;const[y,m,d]=v.split('-').map(Number),old=new Date(en.at),nat=+new Date(y,m-1,d,old.getHours(),old.getMinutes());
+      for(const c of t.checks)if(c.from===en.id){c.at=nat;c.updated=Date.now();}en.at=nat;en.updated=Date.now();ltouch(t);lvRender();toast('Moved to '+lday(nat));break;}
     case'chipDel':{const arr=fv(b.dataset.p,[]);arr.splice(+b.dataset.i,1);setPath(cap.f,b.dataset.p,arr);lvRender();break;}
     case'rowAdd':{const arr=fv(b.dataset.p,[]);arr.push({});setPath(cap.f,b.dataset.p,arr);cap.dirty=true;lvRender();break;}
     case'rowDel':{const arr=fv(b.dataset.p,[]);arr.splice(+b.dataset.i,1);setPath(cap.f,b.dataset.p,arr);lvRender();break;}
@@ -4308,6 +4444,7 @@ async function learnChange(e){const el=e.target;
   if(el.dataset.k==='gorigin'){gv.origin=el.value;lvRender();return;}
   if(el.dataset.k==='ghost'){lv.ghost=el.checked;lvRender();return;}
   if(el.dataset.k==='capSnap'){cap.snap=el.checked;return;}
+  if(el.dataset.k==='capDate'){cap.date=el.value||isoDay(Date.now());lvRender();return;}
   if(el.dataset.k==='capTopic'){if(el.value==='+new'){const t=await newTopicDialog();if(t){cap.topic=t.id;cap.stage=tStages(t)[0][0];}}
     else{const t=getTopic(el.value),was=capT();cap.topic=el.value;if(t&&(!was||tK(was)!==tK(t)))cap.stage=defaultStage(t);
       try{const ts=+sessionStorage.getItem('citrine-timer:'+cap.topic);cap.timer=ts||null;}catch{}cap.snap=!!(t&&t.board);}
