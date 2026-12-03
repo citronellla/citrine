@@ -1,5 +1,5 @@
 // Citrine service worker: lets the app open offline and install to the home screen.
-const CACHE = 'citrine-v16';
+const CACHE = 'citrine-v17';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/crystal-192.png', './icons/crystal-512.png',
   './icons/crystal-apple.png', './icons/crystal-favicon.png', './lib/pdf.min.mjs', './lib/pdf.worker.min.mjs',
   './fonts/inter.woff', './fonts/inter-italic.woff', './fonts/lora.woff', './fonts/lora-italic.woff', './fonts/pixelify.woff',

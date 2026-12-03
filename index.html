@@ -1131,12 +1131,18 @@ const DB={db:null,
   get(k){if(!this.db){try{return Promise.resolve(JSON.parse(localStorage.getItem(k)));}catch{return Promise.resolve(null);}}
     return new Promise(res=>{const q=this.db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);});},
   set(k,v){if(!this.db){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){console.warn(e);}return Promise.resolve();}
-    return new Promise(res=>{const tx=this.db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=res;tx.onerror=()=>{console.warn(tx.error);res();};});}
+    return new Promise(res=>{const tx=this.db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res(true);tx.onerror=tx.onabort=()=>{console.warn(tx.error);res(false);};});},
+  // all-or-nothing: either every key is written or none is
+  setMany(entries){if(!this.db){try{for(const[k,v]of entries)localStorage.setItem(k,JSON.stringify(v));return Promise.resolve(true);}catch(e){return Promise.resolve(false);}}
+    return new Promise(res=>{let tx;try{tx=this.db.transaction('kv','readwrite');const st=tx.objectStore('kv');for(const[k,v]of entries)st.put(v,k);}catch(e){console.warn(e);res(false);return;}
+      tx.oncomplete=()=>res(true);tx.onerror=tx.onabort=()=>{console.warn(tx.error);res(false);};});}
 };
 let state=null, undoStack=[], redoStack=[], saveTimer=null;
 let dirtySinceSnap=false;
-function save(){dirtySinceSnap=true;clearTimeout(saveTimer);saveTimer=setTimeout(()=>DB.set('state',state),300);if(typeof scheduleSync==='function')scheduleSync();}
-function flush(){clearTimeout(saveTimer);if(state)DB.set('state',state);}
+let storageWarned=false;
+function storeState(){return DB.set('state',state).then(ok=>{if(ok===false&&!storageWarned){storageWarned=true;try{toast("⚠ Couldn't save on this device — its storage may be full. Your work is still open; free some space or use ⋯ More → Make pictures smaller.");}catch{}}return ok;});}
+function save(){dirtySinceSnap=true;clearTimeout(saveTimer);saveTimer=setTimeout(storeState,300);if(typeof scheduleSync==='function')scheduleSync();}
+function flush(){clearTimeout(saveTimer);if(state)storeState();}
 addEventListener('visibilitychange',()=>{if(document.hidden)flush();});
 addEventListener('beforeunload',flush);
 
@@ -2538,16 +2544,40 @@ async function showBackground(){
   if(!ok)b.bg=JSON.parse(orig);bgKey='';applyBg();save();}
 
 /* ---------- version history ---------- */
-let versions=[];
-async function loadVersions(){try{versions=(await DB.get('versions'))||[];}catch{versions=[];}}
-function saveVersions(){DB.set('versions',versions);}
+let versions=[];      // index only: {id,boardId,boardName,time,label,named,count,h,refs,fids}
+const VER_KEEP=matchMedia('(pointer:coarse)').matches?12:40,vHash=new Map();
+async function loadVersions(){
+  try{versions=(await DB.get('vindex'))||null;}catch{versions=null;}
+  if(versions)return;versions=[];
+  // first run of this version: the old format kept every picture inside every snapshot
+  if(matchMedia('(pointer:coarse)').matches){await DB.del('versions');await DB.set('vindex',[]);return;}   // too big to read on a phone
+  let old=[];try{old=(await DB.get('versions'))||[];}catch{}
+  for(const v of old){try{const e={...v};delete e.data;await storeVersion(e,JSON.parse(v.data));versions.push(e);}catch(err){console.warn(err);}}
+  await DB.set('vindex',versions);await DB.del('versions');}
+function stripBoard(b){const refs=[],fids=[],imgs=[];
+  const nodes=b.nodes.map(n=>{if(n.file&&n.file.id)fids.push(n.file.id);if(n.vfile)fids.push(n.vfile);if(n.imgf)fids.push(n.imgf);
+    if(typeof n.img==='string'&&n.img.length>2000){let h=vHash.get(n.img);if(!h){h='h'+hashStr(n.img)+'_'+n.img.length;vHash.set(n.img,h);}refs.push(h);imgs.push([h,n.img]);return{...n,img:'vimg:'+h};}return n;});
+  return{data:{...b,view:undefined,nodes},refs:[...new Set(refs)],fids,imgs};}
+async function storeVersion(e,board){const st=stripBoard(board);e.refs=st.refs;e.fids=st.fids;
+  const have=new Set(await DB.keys('vimg:'));for(const[h,img]of st.imgs)if(!have.has('vimg:'+h)){await DB.set('vimg:'+h,img);have.add('vimg:'+h);}
+  await DB.set('ver:'+e.id,JSON.stringify(st.data));}
+async function versionData(v){const j=await DB.get('ver:'+v.id);if(!j)throw new Error('missing');const b=JSON.parse(j);
+  for(const n of b.nodes)if(typeof n.img==='string'&&n.img.startsWith('vimg:'))n.img=(await DB.get(n.img))||'';return b;}
+let vChain=Promise.resolve();
+function saveVersions(){DB.set('vindex',versions);}
 function snapshotVersion(label,named=false){
-  const b=B(),data=JSON.stringify({...b,view:undefined}),mine=versions.filter(v=>v.boardId===b.id);
-  if(!named&&mine.length&&mine[mine.length-1].data===data)return false;
-  versions.push({id:uid(),boardId:b.id,boardName:b.name,time:Date.now(),label,named,count:b.nodes.length,data});
-  const autos=versions.filter(v=>v.boardId===b.id&&!v.named);
-  if(autos.length>40){const drop=new Set(autos.slice(0,autos.length-40).map(v=>v.id));versions=versions.filter(v=>!drop.has(v.id));}
-  saveVersions();return true;}
+  const b=B();if(!b)return false;const st=stripBoard(b),json=JSON.stringify(st.data),h=hashStr(json),mine=versions.filter(v=>v.boardId===b.id);
+  vHash.clear();for(const[hh,img]of st.imgs)vHash.set(img,hh);
+  if(!named&&mine.length&&mine[mine.length-1].h===h)return false;
+  const e={id:uid(),boardId:b.id,boardName:b.name,time:Date.now(),label,named,count:b.nodes.length,h,refs:st.refs,fids:st.fids};
+  versions.push(e);
+  const autos=versions.filter(v=>v.boardId===b.id&&!v.named),drop=autos.length>VER_KEEP?new Set(autos.slice(0,autos.length-VER_KEEP).map(v=>v.id)):null;
+  if(drop)versions=versions.filter(v=>!drop.has(v.id));
+  vChain=vChain.then(async()=>{const have=new Set(await DB.keys('vimg:'));for(const[hh,img]of st.imgs)if(!have.has('vimg:'+hh)){await DB.set('vimg:'+hh,img);have.add('vimg:'+hh);}
+      await DB.set('ver:'+e.id,json);await DB.set('vindex',versions);
+      if(drop){for(const id of drop)await DB.del('ver:'+id);const live=new Set(versions.flatMap(v=>v.refs||[]).map(x=>'vimg:'+x));for(const k of have)if(!live.has(k))await DB.del(k);}
+    }).catch(err=>console.warn('history',err));
+  return true;}
 setInterval(()=>{if(state&&dirtySinceSnap){dirtySinceSnap=false;snapshotVersion('Auto-save');}},4*60*1000);
 const fmtTime=t=>{const d=new Date(t),today=new Date().toDateString()===d.toDateString();return(today?'Today':d.toLocaleDateString())+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});};
 async function showHistory(){
@@ -2562,7 +2592,7 @@ async function showHistory(){
     if(e.target.id==='vSave'){closeModal();const nm=await showModal({title:'Name this version',html:'',textarea:true,ok:'Save',value:'Version · '+fmtTime(Date.now())});
       if(nm&&nm.trim()){snapshotVersion(nm.trim().split('\n')[0],true);toast('Version saved ⭐');}return;}
     const a=e.target.closest('[data-a]'),row=e.target.closest('.pi');if(!a||!row)return;
-    const v=versions.find(x=>x.id===row.dataset.id),data=JSON.parse(v.data);closeModal();
+    const v=versions.find(x=>x.id===row.dataset.id);let data;try{await vChain;data=await versionData(v);}catch{toast("That version couldn't be read");return;}closeModal();
     if(a.dataset.a==='restore'){snapshotVersion('Before restoring',true);const cur=B(),nb=fixBoard({...data,id:cur.id,name:cur.name,view:cur.view});
       state.boards[state.boards.indexOf(cur)]=nb;undoStack=[];redoStack=[];playing.clear();clearSel();bgKey='';render();save();toast('Restored the version from '+fmtTime(v.time));}
     else{const nb=fixBoard({...data,id:uid(),name:(v.boardName||'Board')+' · '+fmtTime(v.time),view:{x:innerWidth/2,y:innerHeight/2,z:1}});
@@ -3328,9 +3358,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#fileView').clas
 $('#addFile').onclick=()=>$('#fileInput').click();
 $('#fileInput').onchange=e=>{const fs=[...e.target.files];e.target.value='';addFiles(fs,viewCenter());};
 /* tidy up stored files no board or version uses anymore */
-async function gcFiles(){try{gcPreviews();const keys=await DB.keys('file:');if(!keys.length)return;const refs=JSON.stringify(state)+versions.map(v=>v.data).join('');
+async function gcFiles(){try{gcPreviews();const keys=await DB.keys('file:');if(!keys.length)return;const refs=JSON.stringify(state)+versions.map(v=>(v.fids||[]).join(' ')).join(' ');
   for(const k of keys)if(!refs.includes(k.slice(5)))await DB.del(k);}catch(e){console.warn(e);}}
-async function gcPreviews(){try{const keys=await DB.keys('pv2:');if(!keys.length)return;const live=new Set();for(const b of state.boards)for(const n of b.nodes)if(typeof n.img==='string'&&n.img.length>=350000)live.add(pvKey(n));for(const k of keys)if(!live.has(k))await DB.del(k);}catch(e){console.warn(e);}}
+async function gcPreviews(){try{const keys=await DB.keys('pv2:');if(!keys.length)return;const live=new Set();for(const b of state.boards)for(const n of b.nodes)if(typeof n.img==='string'&&n.img.length>=60000)live.add(pvKey(n));for(const k of keys)if(!live.has(k))await DB.del(k);}catch(e){console.warn(e);}}
 
 /* ---------- Google Drive sync ---------- */
 const G_BASE=window.CITRINE_DRIVE_BASE||'https://www.googleapis.com',DRIVE=G_BASE+'/drive/v3',UPLOAD=G_BASE+'/upload/drive/v3';
@@ -3395,8 +3425,18 @@ async function driveUpload(name,blob,existingId,mime,h){
 function hashStr(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36)+'.'+s.length.toString(36);}
 const boardJSON=b=>JSON.stringify({...b,view:undefined});
 const isPristine=b=>b.nodes.length<=1&&!b.edges.length&&!b.strokes.length&&(!b.nodes[0]||b.nodes[0].text==='My first map')&&!b.bg;
-const loadMeta=()=>{try{return JSON.parse(LS('citrine-syncmeta')||'null')||{parts:{}};}catch{return{parts:{}};}};
-const saveMeta=m=>LS('citrine-syncmeta',JSON.stringify(m));
+/* Sync bookkeeping ("which version did I last see?") is saved in the SAME database write as the
+   boards and merge bases. Before, it went to localStorage straight away while the boards were saved
+   a moment later — if the app crashed in between (easy with big boards on a phone), the device
+   reopened with old positions it believed were new edits, and uploaded them over everyone else's. */
+let syncMetaMem=null,forceRemote=false;
+async function initSyncMeta(){let m=null;try{m=await DB.get('syncmeta');}catch{}
+  if(!m){try{m=JSON.parse(LS('citrine-syncmeta')||'null');}catch{}if(m)await DB.set('syncmeta',m);
+    // First run of this version on a phone/tablet: its old bookkeeping may be out of step from an
+    // earlier crash, so take Google Drive's copy once instead of merging (avoids pushing stale positions).
+    if(m&&matchMedia('(pointer:coarse)').matches){forceRemote=true;setTimeout(()=>{try{toast('Updating this device from Google Drive…');}catch{}},1500);}}
+  syncMetaMem=m||{parts:{}};}
+const loadMeta=()=>JSON.parse(JSON.stringify(syncMetaMem||{parts:{}}));
 function mergeById(a,b,tomb,pick){const m=new Map();for(const x of b||[])if(x&&!tomb[x.id])m.set(x.id,x);
   for(const x of a||[])if(x&&!tomb[x.id]){const o=m.get(x.id);m.set(x.id,o&&pick?pick(x,o):x);}return[...m.values()];}
 const pruneTomb=t=>{const cut=Date.now()-90*864e5,o={};for(const[k,v]of Object.entries(t||{}))if(v>cut)o[k]=v;return o;};
@@ -3408,7 +3448,7 @@ async function upPart(name,json,r,P,extra){const h=hashStr(json),up=await driveU
 async function syncMerged(name,get,set,merge,P,R){
   const json=JSON.stringify(get()),h=hashStr(json),r=R[name],m=mFix(P[name]);
   if(!r){await upPart(name,json,null,P);return false;}
-  const lc=!m||m.lh!==h,rc=!m||m.rh!==rTok(r);
+  const lc=forceRemote?false:!m||m.lh!==h,rc=forceRemote?true:!m||m.rh!==rTok(r);
   if(!lc&&!rc)return false;
   if(rc){const remote=JSON.parse(await ungz(await driveDownload(r.id)));set(lc?merge(get(),remote):remote);
     const mj=JSON.stringify(get());
@@ -3435,7 +3475,8 @@ const getBase=async id=>{try{const j=await DB.get('syncbase:'+id);return j?JSON.
 async function syncNow(){
   if(!gToken||!clientId()&&!window.CITRINE_TEST_TOKEN)return;
   if(syncing){syncAgain=true;return;}syncing=true;setSync('syncing');
-  let changed=false,boardsChanged=false;
+  let changed=false,boardsChanged=false;const pendingBases=new Map(),setBase=(id,json)=>pendingBases.set(id,json);
+  if(!syncMetaMem)await initSyncMeta();
   try{
     await ensureFolder();const meta=loadMeta();if(meta.folder!==folderId){meta.folder=folderId;meta.parts={};}
     const P=meta.parts,R=await listRemote();remoteIndex=R;
@@ -3447,7 +3488,7 @@ async function syncNow(){
         if(m&&m.lh===h&&state.boards.length>1){state.boards=state.boards.filter(x=>x!==b);delete P[name];DB.del('syncbase:'+b.id);boardsChanged=true;continue;} // deleted on another device
         if(first&&remoteHasBoards&&isPristine(b)){state.boards=state.boards.filter(x=>x!==b);boardsChanged=true;continue;} // fresh device: skip the empty starter board
         syncDetail='Uploading '+b.name;await upPart(name,json,null,P);setBase(b.id,json);continue;}
-      const lc=!m||m.lh!==h,rc=!m||m.rh!==rTok(r);
+      const lc=forceRemote?false:!m||m.lh!==h,rc=forceRemote?true:!m||m.rh!==rTok(r);
       if(!lc&&!rc)continue;
       if(!rc){await upPart(name,json,r,P);setBase(b.id,json);continue;}
       if(b.id===busyId){syncAgain=true;continue;}
@@ -3461,7 +3502,7 @@ async function syncNow(){
       if(nj!==rj&&hashStr(nj)!==rTok(r)){await upPart(name,nj,r,P);}else P[name]={lh:hashStr(nj),rh:rTok(r),id:r.id};
       setBase(b.id,nj);}
     for(const[name,r]of Object.entries(R)){const mm=name.match(/^board-(.+)\.json\.gz$/);if(!mm||state.boards.some(b=>b.id===mm[1]))continue;
-      if(P[name]){await driveTrash(r.id);delete P[name];DB.del('syncbase:'+mm[1]);} // deleted on this device
+      if(P[name]&&!forceRemote){await driveTrash(r.id);delete P[name];DB.del('syncbase:'+mm[1]);} // deleted on this device
       else{const rj=await ungz(await driveDownload(r.id)),nb=fixBoard(JSON.parse(rj));nb.view={x:innerWidth/2,y:innerHeight/2,z:1};state.boards.push(nb);
         P[name]={lh:hashStr(boardJSON(nb)),rh:rTok(r),id:r.id};setBase(nb.id,boardJSON(nb));boardsChanged=true;}}
     if(!state.boards.length)state.boards.push(newBoard('My first map'));
@@ -3476,10 +3517,14 @@ async function syncNow(){
     for(const it of L().items){if(it.vfile)want.add(it.vfile);if(it.file)want.add(it.file.id);}try{for(const id of learnFileIds())want.add(id);}catch{}
     for(const id of want){const name='blob-'+id;if(R[name]||P[name])continue;const blob=await DB.get('file:'+id);if(!blob)continue;
       syncDetail='Uploading '+(blob.name||'a file');setSync('syncing');const up=await driveUpload(name,blob,null,blob.type);P[name]={id:up.id,blob:1};}
-    saveMeta(meta);lastSync=Date.now();LS('citrine-lastsync',String(lastSync));syncErr='';setSync('ok');
+    clearTimeout(saveTimer);
+    const ok=await DB.setMany([['state',state],['syncmeta',meta],...[...pendingBases].map(([id,j])=>['syncbase:'+id,j])]);
+    if(!ok)throw new Error("Couldn't save to this device's storage (it may be full), so sync will try again");
+    syncMetaMem=meta;try{localStorage.removeItem('citrine-syncmeta');}catch{}
+    lastSync=Date.now();LS('citrine-lastsync',String(lastSync));syncErr='';setSync('ok');
     if(changed){flush();render();renderLibrary();if(first&&remoteHasBoards)setTimeout(fit,80);}
   }catch(e){console.warn('sync',e);if(!e.auth){syncErr=e.message||String(e);setSync('error');}}
-  finally{syncing=false;syncDetail='';if(syncAgain){syncAgain=false;setTimeout(syncNow,1500);}}}
+  finally{syncing=false;syncDetail='';if(forceRemote){forceRemote=false;}if(syncAgain){syncAgain=false;setTimeout(syncNow,1500);}}}
 function scheduleSync(ms=4000){if(!gToken||!syncEnabled()&&!window.CITRINE_TEST_TOKEN)return;clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,ms);}
 async function getFileBlob(id){
   let b=await DB.get('file:'+id);if(b)return b;if(!gToken)return null;
@@ -3500,6 +3545,7 @@ async function showSync(){
     <div class="exopts">
       ${gToken?'<button class="mini" data-s="now">⟳ Sync now</button>':'<button class="mini primaryMini" data-s="connect">🔗 Connect Google Drive</button>'}
       <button class="mini" data-s="link">📱 Set up my phone / iPad</button>
+      ${gToken?'<button class="mini" data-s="fromDrive" title="Throw away this device\'s copy and download everything again">⬇ Reload this device from Drive</button>':''}
       ${gToken?'<button class="mini" data-s="off">Disconnect this device</button>':''}
       <button class="mini" data-s="cid">Change Client ID</button></div>
     <p style="font-size:12.5px;color:var(--muted)">Synced: boards, Library, Pages and imported files. Each device keeps its own zoom, theme and version history. Google sign-in lasts about an hour, then Citrine asks you to tap ☁ to reconnect.</p>`;
@@ -3508,6 +3554,8 @@ async function showSync(){
   $('#mBody').onclick=async e=>{const b=e.target.closest('[data-s]');if(!b)return;const a=b.dataset.s;
     if(a==='connect'){closeModal();connectGoogle();}
     else if(a==='now'){closeModal();syncNow();}
+    else if(a==='fromDrive'){closeModal();const ok=await showModal({title:'⬇ Reload this device from Google Drive?',ok:'Reload from Drive',html:'<p>This replaces the boards, Library, Pages and Learning <b>on this device</b> with the copies saved in your Google Drive. Use it if this device got out of step (for example cards in the wrong places after a crash).</p><p>Changes made on this device that haven\'t synced yet will be lost. Boards that only exist on this device are kept and uploaded. Your other devices aren\'t touched.</p>'});
+      if(ok){forceRemote=true;toast('Reloading from Google Drive…');syncNow();}}
     else if(a==='off'){closeModal();try{google.accounts.oauth2.revoke(gToken,()=>{});}catch{}gToken=null;LS('citrine-tok',null);LS('citrine-sync','0');setSync('off');toast('Sync turned off on this device');}
     else if(a==='cid'){closeModal();LS('citrine-cid',null);tokenClient=null;showSync();}
     else if(a==='link'){closeModal();let s=site;
@@ -3850,7 +3898,7 @@ const pvMem=new Map(),pvQ=[],pvBusy={on:false};
 const pvKey=n=>{const s=n.img;let h=0;for(let i=0;i<s.length;i+=Math.max(1,s.length>>9))h=(h*31+s.charCodeAt(i))|0;return 'pv2:'+s.length+':'+h+':'+pvWidth(n);};
 const pvWidth=n=>Math.min(1400,Math.max(640,Math.round((n.w||320)*Math.min(2,devicePixelRatio||1))));
 function previewFor(n){
-  if(!LITE||typeof n.img!=='string'||!n.img.startsWith('data:image/')||n.img.length<350000||/^data:image\/(gif|svg)/i.test(n.img))return true;
+  if(!LITE||typeof n.img!=='string'||!n.img.startsWith('data:image/')||n.img.length<60000||/^data:image\/(gif|svg)/i.test(n.img))return true;
   const k=pvKey(n);if(pvMem.has(k))return pvMem.get(k);
   const q=pvQ.find(q=>q.k===k)||pvWait.get(k);if(q){if(!q.ids.includes(n.id))q.ids.push(n.id);}else pvQ.push({k,id:n.id,ids:[n.id]});pvRun();return null;}
 const pvWait=new Map();
@@ -3874,6 +3922,7 @@ function swapPv1(id,src){if(src===true){const n=getNode(id);src=n&&n.img;}if(!sr
 (async()=>{
   try{await DB.open();}catch(e){console.warn('IndexedDB unavailable, using localStorage',e);DB.db=null;}
   try{state=await DB.get('state');}catch{state=null;}
+  await initSyncMeta();
   if(!state||!Array.isArray(state.boards)||!state.boards.length){const b=newBoard('My first map');state={boards:[b],current:b.id};}
   fixState();if(!B())state.current=state.boards[0].id;
   try{if(localStorage.getItem('sandbox-help')==='0')setHelp(false);}catch{}
